@@ -1,0 +1,12 @@
+*.o
+*.dep
+*.so
+*.a
+Make/linux64*
+lnInclude/
+*.cubin
+*.ptx
+log.*
+processor*/
+postProcessing/
+*.tar.gz

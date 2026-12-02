@@ -1,0 +1,520 @@
+diff -ruN -x 'linux64*' -x '*.o' -x '*.dep' -x 'log.*' -x lnInclude -x '*.so' wetSteamFoam/Make/files wetSteamFoamGPU/Make/files
+--- wetSteamFoam/Make/files	2023-04-23 02:44:33.000000000 +0800
++++ wetSteamFoamGPU/Make/files	2026-12-02 22:58:11.828677897 +0800
+@@ -1,3 +1,3 @@
+ wetSteamFoam.C
+ 
+-EXE = $(FOAM_USER_APPBIN)/wetSteamFoam
++EXE = $(FOAM_USER_APPBIN)/wetSteamFoamGPU
+diff -ruN -x 'linux64*' -x '*.o' -x '*.dep' -x 'log.*' -x lnInclude -x '*.so' wetSteamFoam/Make/options wetSteamFoamGPU/Make/options
+--- wetSteamFoam/Make/options	2023-04-23 02:44:33.000000000 +0800
++++ wetSteamFoamGPU/Make/options	2026-12-02 22:58:11.832677825 +0800
+@@ -21,7 +21,7 @@
+ 
+ EXE_LIBS = \
+     -L$(FOAM_USER_LIBBIN) \
+-    -lwetSteamSystem \
++    -lwetSteamSystemGPU \
+     -lcompressibleTransportModels \
+     -lfluidThermophysicalModels \
+     -lspecie \
+diff -ruN -x 'linux64*' -x '*.o' -x '*.dep' -x 'log.*' -x lnInclude -x '*.so' wetSteamFoam/createFields.H wetSteamFoamGPU/createFields.H
+--- wetSteamFoam/createFields.H	2026-11-29 18:41:36.473374888 +0800
++++ wetSteamFoamGPU/createFields.H	2026-12-02 23:04:11.401157503 +0800
+@@ -92,3 +92,27 @@
+ #include "createMRF.H"
+ #include "createFvOptions.H"
+ 
++
++// temporary reference outputs for GPU validation
++Info<< "Creating reference output fields muRef/alphaRef" << endl;
++volScalarField muRef
++(
++    IOobject("muRef", runTime.timeName(), mesh, IOobject::NO_READ, IOobject::AUTO_WRITE),
++    steam.mu()
++);
++volScalarField alphaRef
++(
++    IOobject("alphaRef", runTime.timeName(), mesh, IOobject::NO_READ, IOobject::AUTO_WRITE),
++    steam.alpha()
++);
++Info<< "Creating gas-phase reference muGasRef/alphaGasRef" << endl;
++volScalarField muGasRef
++(
++    IOobject("muGasRef", runTime.timeName(), mesh, IOobject::NO_READ, IOobject::AUTO_WRITE),
++    steam.gas().mu()
++);
++volScalarField alphaGasRef
++(
++    IOobject("alphaGasRef", runTime.timeName(), mesh, IOobject::NO_READ, IOobject::AUTO_WRITE),
++    steam.gas().alpha()
++);
+diff -ruN -x 'linux64*' -x '*.o' -x '*.dep' -x 'log.*' -x lnInclude -x '*.so' wetSteamFoam/wetSteamFoam.C wetSteamFoamGPU/wetSteamFoam.C
+--- wetSteamFoam/wetSteamFoam.C	2026-11-29 18:41:36.473374888 +0800
++++ wetSteamFoamGPU/wetSteamFoam.C	2026-12-02 23:04:11.420157159 +0800
+@@ -186,6 +186,8 @@
+             steam.L()().write();
+             steam.TSat()().write();
+             steam.gas().Cp()().write();
++            muGasRef == steam.gas().mu();
++            alphaRef == steam.alpha(); alphaGasRef == steam.gas().alpha();
+         }
+         
+         Info<< nl << "ExecutionTime = " << runTime.elapsedCpuTime() << " s"
+diff -ruN -x 'linux64*' -x '*.o' -x '*.dep' -x 'log.*' -x lnInclude -x '*.so' wetSteamFoam/wetSteamSystem/Make/files wetSteamFoamGPU/wetSteamSystem/Make/files
+--- wetSteamFoam/wetSteamSystem/Make/files	2026-11-24 00:20:16.530576782 +0800
++++ wetSteamFoamGPU/wetSteamSystem/Make/files	2026-12-02 22:58:11.838677716 +0800
+@@ -16,5 +16,5 @@
+ gasProperties/gasProperties.C
+ gasProperties/makeGasProperties.C
+ 
+-LIB = $(FOAM_USER_LIBBIN)/libwetSteamSystem
++LIB = $(FOAM_USER_LIBBIN)/libwetSteamSystemGPU
+ condensationModels/condensationHEM/condensationHEM.C
+diff -ruN -x 'linux64*' -x '*.o' -x '*.dep' -x 'log.*' -x lnInclude -x '*.so' wetSteamFoam/wetSteamSystem/Make/options wetSteamFoamGPU/wetSteamSystem/Make/options
+--- wetSteamFoam/wetSteamSystem/Make/options	2026-11-24 00:20:16.530576782 +0800
++++ wetSteamFoamGPU/wetSteamSystem/Make/options	2026-12-02 23:15:20.144030686 +0800
+@@ -33,3 +33,9 @@
+     -lcompressibleTurbulenceModels \
+     -lfiniteVolume \
+     -lmeshTools 
++
++EXE_INC += -I$(HOME)/ws/gpuThermo -DWSGPU_USE
++EXE_LIBS += -L$(HOME)/ws/gpuThermo -lwsgpu -L/usr/local/cuda/lib64 -lcudart
++LIB_LIBS += -L$(HOME)/ws/gpuThermo -lwsgpu -L/usr/local/cuda/lib64 -lcudart
++LIB_LIBS += -Wl,-rpath,$(HOME)/ws/gpuThermo -Wl,-rpath,/usr/local/cuda/lib64
++EXE_LIBS += -Wl,-rpath,$(HOME)/ws/gpuThermo -Wl,-rpath,/usr/local/cuda/lib64
+diff -ruN -x 'linux64*' -x '*.o' -x '*.dep' -x 'log.*' -x lnInclude -x '*.so' wetSteamFoam/wetSteamSystem/wetSteamSystem.C wetSteamFoamGPU/wetSteamSystem/wetSteamSystem.C
+--- wetSteamFoam/wetSteamSystem/wetSteamSystem.C	2026-11-29 18:41:36.474374870 +0800
++++ wetSteamFoamGPU/wetSteamSystem/wetSteamSystem.C	2026-12-03 00:45:26.443660442 +0800
+@@ -25,6 +25,24 @@
+ 
+ #include "wetSteamSystem.H"
+ 
++#ifdef WSGPU_USE
++#include "wsgpu.h"
++#include <cstdlib>
++#include <cstring>
++#include <vector>
++#include "Pstream.H"
++#include <cstdio>
++
++static void wsTrace(const char* msg)
++{
++    if (!std::getenv("WSGPU_TRACE")) { return; }
++    char fn[80];
++    std::sprintf(fn, "/tmp/v2trace.%d", int(Foam::Pstream::myProcNo()));
++    FILE* f = std::fopen(fn, "a");
++    if (f) { std::fprintf(f, "%s\n", msg); std::fclose(f); }
++}
++#endif
++
+ namespace Foam
+ {
+ namespace WetSteam
+@@ -272,13 +290,404 @@
+         );
+ }
+ 
++
++#ifdef WSGPU_USE
++static bool wsSaid = false;
++
++// WSGPU: unset|0 = CPU, 1 = per-rank GPU, 2 = master-gather GPU,
++//        auto   = pick GPU only when the local cell count is big enough
++static int wsGpuMode(const label nLocal)
++{
++    const char* e = std::getenv("WSGPU");
++    if (!e) { return 0; }
++    if (!std::strcmp(e, "auto") || !std::strcmp(e, "AUTO"))
++    {
++        label minCells = 5000;
++        const char* mc = std::getenv("WSGPU_MINCELLS");
++        if (mc) { minCells = label(std::atol(mc)); }
++        return (nLocal >= minCells) ? 1 : 0;
++    }
++    return std::atoi(e);
++}
++
++static void wsCorrectGas(fluidThermo& th)
++{
++    const label n = th.p().primitiveField().size();
++    const volScalarField& psF = th.psi();
++    const volScalarField& muF = th.mu()();
++    const volScalarField& alF = th.alpha();
++
++    if (n > 0)
++    {
++        const scalarField& pI  = th.p().primitiveField();
++        const scalarField& heI = th.he().primitiveField();
++        scalarField& TI  = const_cast<scalarField&>(th.T().primitiveField());
++        scalarField& psI = const_cast<scalarField&>(psF.primitiveField());
++        scalarField& muI = const_cast<scalarField&>(muF.primitiveField());
++        scalarField& alI = const_cast<scalarField&>(alF.primitiveField());
++
++        wsgpu_calc(int(n), pI.begin(), heI.begin(), TI.begin(),
++                   psI.begin(), muI.begin(), alI.begin());
++    }
++
++    forAll(th.T().boundaryField(), patchi)
++    {
++        const fvPatchScalarField& pP  = th.p().boundaryField()[patchi];
++        fvPatchScalarField& pT  = const_cast<fvPatchScalarField&>(th.T().boundaryField()[patchi]);
++        fvPatchScalarField& phe = th.he().boundaryFieldRef()[patchi];
++        fvPatchScalarField& psP = const_cast<fvPatchScalarField&>(psF.boundaryField()[patchi]);
++        fvPatchScalarField& muP = const_cast<fvPatchScalarField&>(muF.boundaryField()[patchi]);
++        fvPatchScalarField& alP = const_cast<fvPatchScalarField&>(alF.boundaryField()[patchi]);
++
++        const label nf = pT.size();
++        if (nf <= 0) continue;
++
++        std::vector<double> bp(nf), bt(nf), bh(nf), bps(nf), bmu(nf), bal(nf);
++        for (label i=0; i<nf; i++)
++        {
++            bp[i] = pP[i];
++            bt[i] = pT[i];
++            bh[i] = phe[i];
++        }
++
++        wsgpu_patch(int(nf), bp.data(), bt.data(), bh.data(),
++                    pT.fixesValue() ? 1 : 0,
++                    bps.data(), bmu.data(), bal.data());
++
++        for (label i=0; i<nf; i++)
++        {
++            pT[i]  = bt[i];
++            phe[i] = bh[i];
++            psP[i] = bps[i];
++            muP[i] = bmu[i];
++            alP[i] = bal[i];
++        }
++    }
++}
++#endif
++
++
++// v2: one rank (master) drives the GPU for the whole mesh; results are
++// gathered/scattered over Pstream. Removes per-rank CUDA context switches.
++// raw byte-level gather/scatter helpers (no ASCII parsing, no tag surprises)
++static void wsSendBytes(const label to, const char* buf, const label nbytes, const int tag)
++{
++    UPstream::commsTypes cmpt = UPstream::commsTypes::scheduled;
++    OPstream::write(cmpt, to, buf, nbytes, tag, UPstream::worldComm);
++}
++
++static void wsRecvBytes(const label from, char* buf, const label nbytes, const int tag)
++{
++    UPstream::commsTypes cmpt = UPstream::commsTypes::scheduled;
++    UIPstream::read(cmpt, from, buf, nbytes, tag, UPstream::worldComm);
++}
++
++static void wsGatherPack
++(
++    const scalarField& mine,
++    List<scalarField>& all,
++    const int tagCnt,
++    const int tagDat
++)
++{
++    const label nProcs = Pstream::nProcs();
++    if (Pstream::master())
++    {
++        all[0] = mine;
++        for (label i = 1; i < nProcs; i++)
++        {
++            label cnt = 0;
++            wsRecvBytes(i, reinterpret_cast<char*>(&cnt), sizeof(label), tagCnt);
++            all[i].setSize(cnt);
++            if (cnt > 0)
++            {
++                wsRecvBytes(i, reinterpret_cast<char*>(all[i].begin()),
++                            cnt*label(sizeof(scalar)), tagDat);
++            }
++        }
++    }
++    else
++    {
++        label cnt = mine.size();
++        wsSendBytes(0, reinterpret_cast<const char*>(&cnt), sizeof(label), tagCnt);
++        if (cnt > 0)
++        {
++            wsSendBytes(0, reinterpret_cast<const char*>(mine.begin()),
++                        cnt*label(sizeof(scalar)), tagDat);
++        }
++    }
++}
++
++static void wsScatterPack
++(
++    const scalarField& mineRes,
++    scalarField& got,
++    const int tagCnt,
++    const int tagDat
++)
++{
++    const label nProcs = Pstream::nProcs();
++    (void)mineRes;
++    if (Pstream::master())
++    {
++        got = mineRes;
++    }
++    else
++    {
++        label cnt = 0;
++        wsRecvBytes(0, reinterpret_cast<char*>(&cnt), sizeof(label), tagCnt);
++        got.setSize(cnt);
++        if (cnt > 0)
++        {
++            wsRecvBytes(0, reinterpret_cast<char*>(got.begin()),
++                        cnt*label(sizeof(scalar)), tagDat);
++        }
++    }
++}
++
++static void wsCorrectGas2(fluidThermo& th)
++{
++    const label nProcs = Pstream::nProcs();
++    const label n = th.p().primitiveField().size();
++
++    const volScalarField& psFld = th.psi();
++    tmp<volScalarField> muTmp = th.mu();
++    tmp<volScalarField> alTmp = th.alpha();
++    const volScalarField& muFld = muTmp();
++    const volScalarField& alFld = alTmp();
++
++    scalarField& TI  = const_cast<scalarField&>(th.T().primitiveField());
++    scalarField& psI = const_cast<scalarField&>(psFld.primitiveField());
++    scalarField& muI = const_cast<scalarField&>(muFld.primitiveField());
++    scalarField& alI = const_cast<scalarField&>(alFld.primitiveField());
++
++    // ---------- internal cells ----------
++    scalarField mine;
++    if (n > 0)
++    {
++        mine.setSize(2*n);
++        const scalarField& pF = th.p().primitiveField();
++        const scalarField& hF = th.he().primitiveField();
++        for (label i = 0; i < n; i++) { mine[i] = pF[i]; mine[n + i] = hF[i]; }
++    }
++
++    List<scalarField> all(nProcs);
++    wsGatherPack(mine, all, 7101, 7102);
++    wsTrace("A_gather_internal");
++
++    scalarField outMine;
++
++    if (Pstream::master())
++    {
++        label N = 0;
++        forAll(all, i) { N += all[i].size()/2; }
++
++        scalarField pG(N), hG(N), tG(N), sG(N), mG(N), aG(N);
++        label k = 0;
++        forAll(all, i)
++        {
++            const scalarField& a = all[i];
++            const label m = a.size()/2;
++            for (label j = 0; j < m; j++) { pG[k + j] = a[j]; hG[k + j] = a[m + j]; }
++            k += m;
++        }
++        if (N > 0)
++        {
++            wsgpu_calc(int(N), pG.begin(), hG.begin(), tG.begin(),
++                       sG.begin(), mG.begin(), aG.begin());
++        }
++
++        k = 0;
++        forAll(all, i)
++        {
++            const label m = all[i].size()/2;
++            scalarField pack(4*m);
++            for (label j = 0; j < m; j++)
++            {
++                pack[j]       = tG[k + j];
++                pack[m + j]   = sG[k + j];
++                pack[2*m + j] = mG[k + j];
++                pack[3*m + j] = aG[k + j];
++            }
++            if (i == 0) { outMine = pack; }
++            else
++            {
++                label cnt = 4*m;
++                wsSendBytes(i, reinterpret_cast<const char*>(&cnt), sizeof(label), 7201);
++                if (cnt > 0)
++                {
++                    wsSendBytes(i, reinterpret_cast<const char*>(pack.begin()),
++                                cnt*label(sizeof(scalar)), 7202);
++                }
++            }
++            k += m;
++        }
++    }
++    else
++    {
++        label cnt = 0;
++        wsRecvBytes(0, reinterpret_cast<char*>(&cnt), sizeof(label), 7201);
++        outMine.setSize(cnt);
++        if (cnt > 0)
++        {
++            wsRecvBytes(0, reinterpret_cast<char*>(outMine.begin()),
++                        cnt*label(sizeof(scalar)), 7202);
++        }
++    }
++    wsTrace("B_scatter_internal");
++
++    if (n > 0)
++    {
++        for (label j = 0; j < n; j++)
++        {
++            TI[j]  = outMine[j];
++            psI[j] = outMine[n + j];
++            muI[j] = outMine[2*n + j];
++            alI[j] = outMine[3*n + j];
++        }
++    }
++    wsTrace("C_internal_done");
++
++    // ---------- boundary patches ----------
++    forAll(th.T().boundaryField(), patchi)
++    {
++        // processor patches exist only on the ranks that own the interface and
++        // are refreshed by halo exchange; must be skipped to keep the patch
++        // sequence identical on every rank
++        const word& pType = th.T().mesh().boundary()[patchi].type();
++        if (pType == "processor" || pType == "processorCyclic")
++        {
++            continue;
++        }
++
++        const fvPatchScalarField& pP = th.p().boundaryField()[patchi];
++        fvPatchScalarField& pT = const_cast<fvPatchScalarField&>(th.T().boundaryField()[patchi]);
++        fvPatchScalarField& phe = th.he().boundaryFieldRef()[patchi];
++        fvPatchScalarField& psP = const_cast<fvPatchScalarField&>(psFld.boundaryField()[patchi]);
++        fvPatchScalarField& muP = const_cast<fvPatchScalarField&>(muFld.boundaryField()[patchi]);
++        fvPatchScalarField& alP = const_cast<fvPatchScalarField&>(alFld.boundaryField()[patchi]);
++
++        const label nf = pT.size();
++
++        scalarField mineP;
++        if (nf > 0)
++        {
++            mineP.setSize(3*nf + 1);
++            for (label i = 0; i < nf; i++)
++            {
++                mineP[i] = pP[i]; mineP[nf + i] = pT[i]; mineP[2*nf + i] = phe[i];
++            }
++            mineP[3*nf] = scalar(pT.fixesValue() ? 1 : 0);
++        }
++
++        const int tc = 7300 + 2*patchi;
++        const int td = tc + 1;
++
++        List<scalarField> pall(nProcs);
++        wsGatherPack(mineP, pall, tc, td);
++
++        scalarField myResP;
++
++        if (Pstream::master())
++        {
++            forAll(pall, i)
++            {
++                const scalarField& a = pall[i];
++                const label m = (a.size() - 1)/3;
++                scalarField pack;
++                if (m > 0)
++                {
++                    scalarField pF(m), tF(m), hF(m), sF(m), mF(m), aF(m);
++                    for (label j = 0; j < m; j++)
++                    {
++                        pF[j] = a[j]; tF[j] = a[m + j]; hF[j] = a[2*m + j];
++                    }
++                    wsgpu_patch(int(m), pF.begin(), tF.begin(), hF.begin(),
++                                int(a[3*m]), sF.begin(), mF.begin(), aF.begin());
++                    pack.setSize(5*m);
++                    for (label j = 0; j < m; j++)
++                    {
++                        pack[j]       = tF[j];
++                        pack[m + j]   = hF[j];
++                        pack[2*m + j] = sF[j];
++                        pack[3*m + j] = mF[j];
++                        pack[4*m + j] = aF[j];
++                    }
++                }
++                else
++                {
++                    pack.setSize(0);
++                }
++                if (i == 0) { myResP = pack; }
++                else
++                {
++                    label cnt = pack.size();
++                    wsSendBytes(i, reinterpret_cast<const char*>(&cnt), sizeof(label), tc + 100);
++                    if (cnt > 0)
++                    {
++                        wsSendBytes(i, reinterpret_cast<const char*>(pack.begin()),
++                                    cnt*label(sizeof(scalar)), td + 100);
++                    }
++                }
++            }
++        }
++        else
++        {
++            label cnt = 0;
++            wsRecvBytes(0, reinterpret_cast<char*>(&cnt), sizeof(label), tc + 100);
++            myResP.setSize(cnt);
++            if (cnt > 0)
++            {
++                wsRecvBytes(0, reinterpret_cast<char*>(myResP.begin()),
++                            cnt*label(sizeof(scalar)), td + 100);
++            }
++        }
++
++        if (nf > 0)
++        {
++            for (label i = 0; i < nf; i++)
++            {
++                pT[i]  = myResP[i];
++                phe[i] = myResP[nf + i];
++                psP[i] = myResP[2*nf + i];
++                muP[i] = myResP[3*nf + i];
++                alP[i] = myResP[4*nf + i];
++            }
++        }
++    }
++    wsTrace("D_patch_done");
++}
++
++
+ void wetSteamSystem::correct()
+ {
+     volScalarField Q = w_*L();
+     
+     setField(gas().he(), he_ + Q);
+     gas().he().correctBoundaryConditions();
+-    gas().correct();
++#ifdef WSGPU_USE
++    const label wsN = gas().p().primitiveField().size();
++    const int wsMode = wsGpuMode(wsN);
++
++    if (!wsSaid)
++    {
++        wsSaid = true;
++        const char* e = std::getenv("WSGPU");
++        Info<< "wetSteamSystem: WSGPU=" << (e ? e : "unset")
++            << " -> " << (wsMode == 0 ? "CPU" : (wsMode == 2 ? "GPU(master)" : "GPU(per-rank)"))
++            << "  (" << wsN << " cells/rank)" << endl;
++    }
++
++    if (wsMode > 0)
++    {
++        const_cast<volScalarField&>(gas().psi()).oldTime();
++        if (wsMode == 2) { wsCorrectGas2(gas()); } else { wsCorrectGas(gas()); }
++    }
++    else
++#endif
++    {
++        gas().correct();
++    }
+     setField(he_, gas().he() - Q);
+     // psi = drho/dp|_h evaluated along the equilibrium wet-steam path.
+     // The gas-only value psi_g/(1-w) omits the phase-change contribution
