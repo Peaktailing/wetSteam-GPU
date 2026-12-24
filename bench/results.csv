@@ -1,0 +1,5 @@
+cells_per_rank,np,case,cells,steps,cpu_s,gpu_s,speedup,note
+154857,1,155k-serial,154857,20,174.18,93.03,1.87,clean measurement
+19357,8,155k-np8,154857,20,24.95,18.49,1.35,clean measurement
+6768,8,54k-np8,54144,20,23.53,17.77,1.31,two runs within 3 percent
+1804,30,54k-np30,54144,20,30.0,33.4,0.90,no stable gain; range 29.96-46.24 cpu vs 33.38-56.95 gpu
