@@ -4,6 +4,7 @@
 
 - **`openfoam/`** — ESI OpenFOAM 的 `wetSteamFoam`（隐式稳态），移植到 v2412，并给逐单元物性链加了可选 GPU 后端
 - **`python-hem/`** — 纯 NumPy 的显式 HEM 求解器，从 163 ms/步 优化到 0.98 ms/步，附 numba.cuda 版
+- **`gpu-poc/`** — 下一代单卡全 GPU 求解器 PoC（`wsGpu`，2026-12-23 起）：35,200 单元真实湿蒸汽算例上把整个 PIMPLE 外迭代（meshio + FV 算子 + LDU 求解器 + 物性 + k-ω SST）搬进显存，逐层与 OpenFOAM-7 CPU 参考对账
 
 两者物理相同（HEM + IAPWS 物性），瓶颈不同，所以「GPU 值不值得」的答案也不同。这个仓库的重点不是代码量，而是**把这两条判定线量出来**：什么时候该开 GPU、什么时候纯 CPU 更快、哪些优化方向看着对其实是负收益。
 
@@ -24,6 +25,7 @@
 | `docs/GPU-report-2026-12-02.md` | GPU 那一轮的完整实验报告（373 行）：精度对账、计时、三个并行方案 A/B |
 | `docs/python-hem.md` | 显式分支的优化史：166× 怎么来的、哪些方向被实测否掉 |
 | `bench/results.csv` | OpenFOAM 分支的实测数，机读版 |
+| `gpu-poc/` | 单卡全 GPU 求解器 PoC 源码、子系统报告与验收脚本（见下「三、单卡全 GPU PoC」与 `gpu-poc/README.md`） |
 
 不含：编译产物（`*.o` / `*.so` / `Make/linux64*`）、算例网格与场、服务器日志。
 
@@ -117,6 +119,18 @@ wetSteamSystem: WSGPU=auto -> CPU  (1056 cells/rank)
 3. **GPU 版（`hemfast_gpu.py`）数值可信、性能未标定**。945 步后 rho maxrel 2.3e-4、p 2.0e-4、T 1.5e-5、V 完全一致，属 1 ulp 经混沌放大；但当时 GPU 被别的任务占 92% SM，实测 8.1 ms/步全是排队，至今没有干净窗口重测。
 
 被实测否掉的方向（都写进了 `docs/python-hem.md`）：网格换 binary 格式（单算例净亏 0.43 s，回本点 12 次读取）、CSR 缓存 `.npz`（省 0.09 s）、划完网格不写文件（省的是最便宜的一半）、AMR（dt 反而更小，正解是 local time stepping）。
+
+---
+
+## 三、单卡全 GPU PoC（`gpu-poc/`）
+
+`openfoam/gpu/` 只把「逐单元物性刷新」搬到 GPU（宿主循环仍在 CPU）；`gpu-poc/` 是下一步：把 **整条 PIMPLE 外迭代**做成设备常驻（网格读入 → FV 算子 + LDU 装配 → SpMV/symGS/PBiCGStab+DILU → 湿蒸汽物性/凝结 → k-ω SST 湍流 → 边界与 PIMPLE 外循环），在真实 35,200 单元单域网格上与 OpenFOAM-7 CPU 参考逐层对照、分段计时，按规划文档的 M0/M1 门禁判定（M1：≤30 ms/外迭代立项，>100 ms 放弃）。
+
+- 数据模型与接口：`gpu-poc/include/wsfv.h`、`wsthermo.h`、`wsturb.h`，口径逐条对照 OpenFOAM-7 源码（`makeWeights/makeDeltaCoeffs`、非正交修正、`linearUpwind`、`cellLimitedGrad`、`fvMatrix::relax`、`smoothSolver` 等），S1 探针把 CPU 侧几何/初态场/算子/矩阵/求解结果全部 dump 成 float64 裸二进制做逐元素对账（算子与矩阵目标 ≤1e-10）。
+- 报告：`gpu-poc/docs/PoC_M1.md`（集成与计时）、`num_ladder.md`（数值阶梯）、`time_ledger.md`（分段计时账本）、`status_onepage.md`（2026-12-28 验收现状单页）、`S1_refdump.md` / `S3_fvops.md` / `S4_ldu.md` / `S5_thermo.md`、`wetSteamFoam-GPU求解器规划.md`（M0–M4 规划与门禁）。
+- 验收：`gpu-poc/tools/run_accept.sh <tag>` → `accept_metrics.py` 固定 golden 末态映射，把 `w` 阈值/跳变双稳格（ext15：2678 格 / 0.2029% 体积）单列，只看主统计 relL2/p50/p95/p99、湿/干单元数、凝结水量与质量/能量守恒残差，不以单点 maxRel 或近似反推驱动修改。
+- 现状（2026-12-28，ext15，t=0.0019617331，1 步 4 outer）：主统计 relL2 — p 1.46e-4、T 2.86e-4、rho 1.18e-4、U 5.44e-4、he 7.48e-5、k 3.50e-4、w 3.15e-3、psi_wet 4.31e-4、mu 1.00e-3、alpha 8.28e-4、omega 1.16e-2（94.3% 来自 cell 4912 单点，只记录不驱动修改）；湿/干分支不一致 1 cell（属双稳格）；凝结量 relDiff 3.67e-4；质量 relDiff 2.5e-11，质量守恒残差 ours 1.6e-13 vs golden 4.7e-11。**M1 维持 HOLD**：20 步口径（1 步 20 outer vs 20 步×4 outer）与多步 golden 待拍板，数值核对优先、计时结论后置。
+- 不含：golden dump 与网格（约 1 GB 二进制，由 `gpu-poc/refdump/` 探针在冻结副本上自行生成）、编译产物。
 
 ---
 

@@ -1,0 +1,4 @@
+wetSteamFoam.C
+refdump.C
+
+EXE = /home/hpcuser/ws/wsGpu/refdump/bin/wetSteamFoamRefDump

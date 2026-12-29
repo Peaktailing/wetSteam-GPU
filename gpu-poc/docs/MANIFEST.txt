@@ -1,0 +1,366 @@
+# S1 refdump 单步 golden 数据 MANIFEST
+# 生成时间: 2026-12-23 13:03:55
+# 主机: hpc-node hpc-rhel.example  求解器: OpenFOAM-7 湿蒸汽 wetSteamFoam 插桩探针
+# 算例: ~/ws/wsGpu/refdump/case1step; 冻结时刻 0.0019616331; 固定 dt=1e-7; 串行 1 步(4 外迭代 × 2 压力校正)
+#
+# 二进制口径: 裸二进制, IEEE float64 小端, 无文件头/填充; 索引(owner/neighbour)为 int32 小端
+# 网格: nCells=35200  nInternalFaces=69770  nFaces=141430  nBndFaces=71660  nPoints=71662
+#
+# 字段后缀:
+#   .c      单元中心值; 标量 35200, 向量 3*35200 (交错 xyz)
+#   .b      边界面值, 按 patches.txt 的 patch 顺序拼接; 标量 71660, 向量 3*71660
+#   .f      内部面值; 标量 69770
+#   .allf   全部面值; 内部面在前, patch 面在后; 标量 141430, 向量 3*141430
+# 矩阵分量:
+#   <tag>.diag   对角元, 35200
+#   <tag>.upper  上邻面元, 69770; 对角矩阵时为 0 字节空文件
+#   <tag>.lower  下邻面元, 69770; 同上
+#   <tag>.source 右端项, 35200; 向量矩阵(UEqn)为 3*35200 交错 xyz
+# pEqn 标签: pEqn_c<k>_n<m>_<field>, k=压力修正序号(1..8), m=非正交序号(0 首次/1 最终)
+
+## 几何 (13 个文件)
+文件名                                       字节数        元素数  含义
+------------------------------------------------------------------------------------------------------------------------
+C.c                                    844800     105600  [float64(向量)] 单元中心坐标向量 (m)
+Cf.allf                               3394320     424290  [float64(向量)] 面中心坐标向量 (m)
+Sf.allf                               3394320     424290  [float64(向量)] 面法向向量, 指向 owner 外侧 (m^2)
+V.c                                    281600      35200  [float64] 单元体积 (m^3)
+corr.b                                1719840     214980  [float64(向量)] 非正交修正向量 correctedSnGrad 用 (m)
+corr.f                                1674480     209310  [float64(向量)] 非正交修正向量 correctedSnGrad 用 (m)
+deltaCoeffs.b                          573280      71660  [float64] 1/面中心到邻居中心距离 (1/m)
+deltaCoeffs.f                          558160      69770  [float64] 1/面中心到邻居中心距离 (1/m)
+magSf.allf                            1131440     141430  [float64] 面面积 (m^2)
+neighbour.f                            279080      69770  [int32] 每个内部面的 neighbour 单元号, int32
+owner.allf                             279080     141430  [int32] 每个面的 owner 单元号, int32, 全部面
+weights.b                              573280      71660  [float64] 面插值权重 w = 1 - 面心距/邻居距 (内部面)
+weights.f                              558160      69770  [float64] 面插值权重 w = 1 - 面心距/邻居距 (内部面)
+
+## 初态场与算子 (46 个文件)
+文件名                                       字节数        元素数  含义
+------------------------------------------------------------------------------------------------------------------------
+T.b                                    573280      71660  [float64] 温度 (K), 初态
+T.c                                    281600      35200  [float64] 温度 (K), 初态
+U.b                                   1719840     214980  [float64(向量)] 速度向量 (m/s), 初态
+U.c                                    844800     105600  [float64(向量)] 速度向量 (m/s), 初态
+alpha.b                                573280      71660  [float64] 热扩散系数 kappa/cp (kg/m/s), 初态
+alpha.c                                281600      35200  [float64] 热扩散系数 kappa/cp (kg/m/s), 初态
+alphaEff.b                             573280      71660  [float64] 有效热扩散系数 alpha_eff (kg/m/s), 初态
+alphaEff.c                             281600      35200  [float64] 有效热扩散系数 alpha_eff (kg/m/s), 初态
+alphaEff_f.allf                       1131440     141430  [float64] alphaEff 的面插值(能量方程用)
+alphat.b                               573280      71660  [float64] 湍流热扩散系数 alpha_t (kg/m/s), 初态
+alphat.c                               281600      35200  [float64] 湍流热扩散系数 alpha_t (kg/m/s), 初态
+div_phi.b                              573280      71660  [float64] 通量散度 fvc::div(phi) (1/s), 初态算子
+div_phi.c                              281600      35200  [float64] 通量散度 fvc::div(phi) (1/s), 初态算子
+grad_p.b                              1719840     214980  [float64(向量)] 压强梯度 fvc::grad(p) 向量 (Pa/m), 初态算子
+grad_p.c                               844800     105600  [float64(向量)] 压强梯度 fvc::grad(p) 向量 (Pa/m), 初态算子
+he.b                                   573280      71660  [float64] 混合物比焓 (J/kg), 初态
+he.c                                   281600      35200  [float64] 混合物比焓 (J/kg), 初态
+heGas.b                                573280      71660  [float64] 气相比焓 gas().he() (J/kg), 初态
+heGas.c                                281600      35200  [float64] 气相比焓 gas().he() (J/kg), 初态
+interpolate_U.allf                    3394320     424290  [float64(向量)] U 面插值 fvc::interpolate(U) 向量, 初态算子
+interpolate_psigas.allf               1131440     141430  [float64] 气相 psi 面插值, 初态算子
+interpolate_rho.allf                  1131440     141430  [float64] rho 面插值 fvc::interpolate(rho), 初态算子
+k.b                                    573280      71660  [float64] 湍动能 (m^2/s^2), 初态
+k.c                                    281600      35200  [float64] 湍动能 (m^2/s^2), 初态
+mu.b                                   573280      71660  [float64] 动力粘度 (kg/m/s), 初态
+mu.c                                   281600      35200  [float64] 动力粘度 (kg/m/s), 初态
+muEff.b                                573280      71660  [float64] 有效动力粘度 mu_eff (kg/m/s), 初态
+muEff.c                                281600      35200  [float64] 有效动力粘度 mu_eff (kg/m/s), 初态
+nut.b                                  573280      71660  [float64] 涡运动粘度 nu_t (m^2/s), 初态
+nut.c                                  281600      35200  [float64] 涡运动粘度 nu_t (m^2/s), 初态
+omega.b                                573280      71660  [float64] 比耗散率 (1/s), 初态
+omega.c                                281600      35200  [float64] 比耗散率 (1/s), 初态
+p.b                                    573280      71660  [float64] 静压 (Pa), 初态
+p.c                                    281600      35200  [float64] 静压 (Pa), 初态
+phi.allf                              1131440     141430  [float64] 体积通量 phi = rho U·Sf (m^3/s 量纲, 面存储), 初态
+psi_gas.b                              573280      71660  [float64] 气相压缩率 psi = 1/(RT) (1/Pa), 初态
+psi_gas.c                              281600      35200  [float64] 气相压缩率 psi = 1/(RT) (1/Pa), 初态
+psi_wet.b                              573280      71660  [float64] 湿蒸汽系统压缩率 steam.psi() (1/Pa), 初态
+psi_wet.c                              281600      35200  [float64] 湿蒸汽系统压缩率 steam.psi() (1/Pa), 初态
+rho.b                                  573280      71660  [float64] 密度 (kg/m^3), 初态
+rho.c                                  281600      35200  [float64] 密度 (kg/m^3), 初态
+snGrad_p.allf                         1131440     141430  [float64] 压强面法向梯度 fvc::snGrad(p) (Pa/m), 初态算子
+w.b                                    573280      71660  [float64] 干度(液相质量分数记号, 本模型为蒸汽质量分数) [-], 初态
+w.c                                    281600      35200  [float64] 干度(液相质量分数记号, 本模型为蒸汽质量分数) [-], 初态
+y.b                                    573280      71660  [float64] 壁面距离场 wallDist::New(mesh).y() (m), 初态
+y.c                                    281600      35200  [float64] 壁面距离场 wallDist::New(mesh).y() (m), 初态
+
+## 方程矩阵 (76 个文件)
+文件名                                       字节数        元素数  含义
+------------------------------------------------------------------------------------------------------------------------
+EEqn.diag                              281600      35200  [float64] 能量方程 fvScalarMatrix (diag)
+EEqn.lower                             558160      69770  [float64] 能量方程 fvScalarMatrix (lower)
+EEqn.source                            281600      35200  [float64] 能量方程 fvScalarMatrix (source)
+EEqn.upper                             558160      69770  [float64] 能量方程 fvScalarMatrix (upper)
+UEqn.diag                              281600      35200  [float64] 动量方程 fvVectorMatrix; source 为 3*nCells 向量交错 xyz (diag)
+UEqn.lower                             558160      69770  [float64] 动量方程 fvVectorMatrix; source 为 3*nCells 向量交错 xyz (lower)
+UEqn.source                            844800     105600  [float64(向量)] 动量方程 fvVectorMatrix; source 为 3*nCells 向量交错 xyz (source)
+UEqn.upper                             558160      69770  [float64] 动量方程 fvVectorMatrix; source 为 3*nCells 向量交错 xyz (upper)
+pEqn_c1_n0.diag                        281600      35200  [float64] 压力/动量/能量方程矩阵分量: diag
+pEqn_c1_n0.lower                       558160      69770  [float64] 压力/动量/能量方程矩阵分量: lower
+pEqn_c1_n0.source                      281600      35200  [float64] 压力/动量/能量方程矩阵分量: source
+pEqn_c1_n0.upper                       558160      69770  [float64] 压力/动量/能量方程矩阵分量: upper
+pEqn_c1_n1.diag                        281600      35200  [float64] 压力/动量/能量方程矩阵分量: diag
+pEqn_c1_n1.lower                       558160      69770  [float64] 压力/动量/能量方程矩阵分量: lower
+pEqn_c1_n1.source                      281600      35200  [float64] 压力/动量/能量方程矩阵分量: source
+pEqn_c1_n1.upper                       558160      69770  [float64] 压力/动量/能量方程矩阵分量: upper
+pEqn_c2_n0.diag                        281600      35200  [float64] 压力/动量/能量方程矩阵分量: diag
+pEqn_c2_n0.lower                       558160      69770  [float64] 压力/动量/能量方程矩阵分量: lower
+pEqn_c2_n0.source                      281600      35200  [float64] 压力/动量/能量方程矩阵分量: source
+pEqn_c2_n0.upper                       558160      69770  [float64] 压力/动量/能量方程矩阵分量: upper
+pEqn_c2_n1.diag                        281600      35200  [float64] 压力/动量/能量方程矩阵分量: diag
+pEqn_c2_n1.lower                       558160      69770  [float64] 压力/动量/能量方程矩阵分量: lower
+pEqn_c2_n1.source                      281600      35200  [float64] 压力/动量/能量方程矩阵分量: source
+pEqn_c2_n1.upper                       558160      69770  [float64] 压力/动量/能量方程矩阵分量: upper
+pEqn_c3_n0.diag                        281600      35200  [float64] 压力/动量/能量方程矩阵分量: diag
+pEqn_c3_n0.lower                       558160      69770  [float64] 压力/动量/能量方程矩阵分量: lower
+pEqn_c3_n0.source                      281600      35200  [float64] 压力/动量/能量方程矩阵分量: source
+pEqn_c3_n0.upper                       558160      69770  [float64] 压力/动量/能量方程矩阵分量: upper
+pEqn_c3_n1.diag                        281600      35200  [float64] 压力/动量/能量方程矩阵分量: diag
+pEqn_c3_n1.lower                       558160      69770  [float64] 压力/动量/能量方程矩阵分量: lower
+pEqn_c3_n1.source                      281600      35200  [float64] 压力/动量/能量方程矩阵分量: source
+pEqn_c3_n1.upper                       558160      69770  [float64] 压力/动量/能量方程矩阵分量: upper
+pEqn_c4_n0.diag                        281600      35200  [float64] 压力/动量/能量方程矩阵分量: diag
+pEqn_c4_n0.lower                       558160      69770  [float64] 压力/动量/能量方程矩阵分量: lower
+pEqn_c4_n0.source                      281600      35200  [float64] 压力/动量/能量方程矩阵分量: source
+pEqn_c4_n0.upper                       558160      69770  [float64] 压力/动量/能量方程矩阵分量: upper
+pEqn_c4_n1.diag                        281600      35200  [float64] 压力/动量/能量方程矩阵分量: diag
+pEqn_c4_n1.lower                       558160      69770  [float64] 压力/动量/能量方程矩阵分量: lower
+pEqn_c4_n1.source                      281600      35200  [float64] 压力/动量/能量方程矩阵分量: source
+pEqn_c4_n1.upper                       558160      69770  [float64] 压力/动量/能量方程矩阵分量: upper
+pEqn_c5_n0.diag                        281600      35200  [float64] 压力/动量/能量方程矩阵分量: diag
+pEqn_c5_n0.lower                       558160      69770  [float64] 压力/动量/能量方程矩阵分量: lower
+pEqn_c5_n0.source                      281600      35200  [float64] 压力/动量/能量方程矩阵分量: source
+pEqn_c5_n0.upper                       558160      69770  [float64] 压力/动量/能量方程矩阵分量: upper
+pEqn_c5_n1.diag                        281600      35200  [float64] 压力/动量/能量方程矩阵分量: diag
+pEqn_c5_n1.lower                       558160      69770  [float64] 压力/动量/能量方程矩阵分量: lower
+pEqn_c5_n1.source                      281600      35200  [float64] 压力/动量/能量方程矩阵分量: source
+pEqn_c5_n1.upper                       558160      69770  [float64] 压力/动量/能量方程矩阵分量: upper
+pEqn_c6_n0.diag                        281600      35200  [float64] 压力/动量/能量方程矩阵分量: diag
+pEqn_c6_n0.lower                       558160      69770  [float64] 压力/动量/能量方程矩阵分量: lower
+pEqn_c6_n0.source                      281600      35200  [float64] 压力/动量/能量方程矩阵分量: source
+pEqn_c6_n0.upper                       558160      69770  [float64] 压力/动量/能量方程矩阵分量: upper
+pEqn_c6_n1.diag                        281600      35200  [float64] 压力/动量/能量方程矩阵分量: diag
+pEqn_c6_n1.lower                       558160      69770  [float64] 压力/动量/能量方程矩阵分量: lower
+pEqn_c6_n1.source                      281600      35200  [float64] 压力/动量/能量方程矩阵分量: source
+pEqn_c6_n1.upper                       558160      69770  [float64] 压力/动量/能量方程矩阵分量: upper
+pEqn_c7_n0.diag                        281600      35200  [float64] 压力/动量/能量方程矩阵分量: diag
+pEqn_c7_n0.lower                       558160      69770  [float64] 压力/动量/能量方程矩阵分量: lower
+pEqn_c7_n0.source                      281600      35200  [float64] 压力/动量/能量方程矩阵分量: source
+pEqn_c7_n0.upper                       558160      69770  [float64] 压力/动量/能量方程矩阵分量: upper
+pEqn_c7_n1.diag                        281600      35200  [float64] 压力/动量/能量方程矩阵分量: diag
+pEqn_c7_n1.lower                       558160      69770  [float64] 压力/动量/能量方程矩阵分量: lower
+pEqn_c7_n1.source                      281600      35200  [float64] 压力/动量/能量方程矩阵分量: source
+pEqn_c7_n1.upper                       558160      69770  [float64] 压力/动量/能量方程矩阵分量: upper
+pEqn_c8_n0.diag                        281600      35200  [float64] 压力/动量/能量方程矩阵分量: diag
+pEqn_c8_n0.lower                       558160      69770  [float64] 压力/动量/能量方程矩阵分量: lower
+pEqn_c8_n0.source                      281600      35200  [float64] 压力/动量/能量方程矩阵分量: source
+pEqn_c8_n0.upper                       558160      69770  [float64] 压力/动量/能量方程矩阵分量: upper
+pEqn_c8_n1.diag                        281600      35200  [float64] 压力/动量/能量方程矩阵分量: diag
+pEqn_c8_n1.lower                       558160      69770  [float64] 压力/动量/能量方程矩阵分量: lower
+pEqn_c8_n1.source                      281600      35200  [float64] 压力/动量/能量方程矩阵分量: source
+pEqn_c8_n1.upper                       558160      69770  [float64] 压力/动量/能量方程矩阵分量: upper
+rhoEqn.diag                            281600      35200  [float64] 连续性方程(密度) fvScalarMatrix; 纯对角, upper/lower 为 0 字节空文件 (diag)
+rhoEqn.lower                                0      69770  [float64] 连续性方程(密度) fvScalarMatrix; 纯对角, upper/lower 为 0 字节空文件 (lower)
+rhoEqn.source                          281600      35200  [float64] 连续性方程(密度) fvScalarMatrix; 纯对角, upper/lower 为 0 字节空文件 (source)
+rhoEqn.upper                                0      69770  [float64] 连续性方程(密度) fvScalarMatrix; 纯对角, upper/lower 为 0 字节空文件 (upper)
+
+## 压力修正 pEqn 场 (152 个文件)
+文件名                                       字节数        元素数  含义
+------------------------------------------------------------------------------------------------------------------------
+pEqn_c1_HbyA.b                        1719840     214980  [float64(向量)] pEqn 第 1 次压力修正: H/A 预测速度向量
+pEqn_c1_HbyA.c                         844800     105600  [float64(向量)] pEqn 第 1 次压力修正: H/A 预测速度向量
+pEqn_c1_UEqn_A.b                       573280      71660  [float64] pEqn 第 1 次压力修正: 动量方程对角元 A
+pEqn_c1_UEqn_A.c                       281600      35200  [float64] pEqn 第 1 次压力修正: 动量方程对角元 A
+pEqn_c1_n0_p.b                         573280      71660  [float64] pEqn 第 1 次压力修正 n0: 压力修正后 p
+pEqn_c1_n0_p.c                         281600      35200  [float64] pEqn 第 1 次压力修正 n0: 压力修正后 p
+pEqn_c1_n0_phid.allf                  1131440     141430  [float64] pEqn 第 1 次压力修正 n0: 密度加权面通量 phid
+pEqn_c1_n1_U.b                        1719840     214980  [float64(向量)] pEqn 第 1 次压力修正 n1: 最终迭代后速度 U
+pEqn_c1_n1_U.c                         844800     105600  [float64(向量)] pEqn 第 1 次压力修正 n1: 最终迭代后速度 U
+pEqn_c1_n1_p.b                         573280      71660  [float64] pEqn 第 1 次压力修正 n1: 压力修正后 p
+pEqn_c1_n1_p.c                         281600      35200  [float64] pEqn 第 1 次压力修正 n1: 压力修正后 p
+pEqn_c1_n1_phi.allf                   1131440     141430  [float64] pEqn 第 1 次压力修正 n1: 最终非正交迭代后修正通量 phi
+pEqn_c1_n1_phid.allf                  1131440     141430  [float64] pEqn 第 1 次压力修正 n1: 密度加权面通量 phid
+pEqn_c1_n1_rho.b                       573280      71660  [float64] pEqn 第 1 次压力修正 n1: 最终迭代后密度 rho
+pEqn_c1_n1_rho.c                       281600      35200  [float64] pEqn 第 1 次压力修正 n1: 最终迭代后密度 rho
+pEqn_c1_phiHbyA.allf                  1131440     141430  [float64] pEqn 第 1 次压力修正: 体积通量预测 phiHbyA
+pEqn_c1_rAU.b                          573280      71660  [float64] pEqn 第 1 次压力修正: 1/A 动量对角松弛系数
+pEqn_c1_rAU.c                          281600      35200  [float64] pEqn 第 1 次压力修正: 1/A 动量对角松弛系数
+pEqn_c1_rhorAUf.allf                  1131440     141430  [float64] pEqn 第 1 次压力修正: rho*rAU 面插值
+pEqn_c2_HbyA.b                        1719840     214980  [float64(向量)] pEqn 第 2 次压力修正: H/A 预测速度向量
+pEqn_c2_HbyA.c                         844800     105600  [float64(向量)] pEqn 第 2 次压力修正: H/A 预测速度向量
+pEqn_c2_UEqn_A.b                       573280      71660  [float64] pEqn 第 2 次压力修正: 动量方程对角元 A
+pEqn_c2_UEqn_A.c                       281600      35200  [float64] pEqn 第 2 次压力修正: 动量方程对角元 A
+pEqn_c2_n0_p.b                         573280      71660  [float64] pEqn 第 2 次压力修正 n0: 压力修正后 p
+pEqn_c2_n0_p.c                         281600      35200  [float64] pEqn 第 2 次压力修正 n0: 压力修正后 p
+pEqn_c2_n0_phid.allf                  1131440     141430  [float64] pEqn 第 2 次压力修正 n0: 密度加权面通量 phid
+pEqn_c2_n1_U.b                        1719840     214980  [float64(向量)] pEqn 第 2 次压力修正 n1: 最终迭代后速度 U
+pEqn_c2_n1_U.c                         844800     105600  [float64(向量)] pEqn 第 2 次压力修正 n1: 最终迭代后速度 U
+pEqn_c2_n1_p.b                         573280      71660  [float64] pEqn 第 2 次压力修正 n1: 压力修正后 p
+pEqn_c2_n1_p.c                         281600      35200  [float64] pEqn 第 2 次压力修正 n1: 压力修正后 p
+pEqn_c2_n1_phi.allf                   1131440     141430  [float64] pEqn 第 2 次压力修正 n1: 最终非正交迭代后修正通量 phi
+pEqn_c2_n1_phid.allf                  1131440     141430  [float64] pEqn 第 2 次压力修正 n1: 密度加权面通量 phid
+pEqn_c2_n1_rho.b                       573280      71660  [float64] pEqn 第 2 次压力修正 n1: 最终迭代后密度 rho
+pEqn_c2_n1_rho.c                       281600      35200  [float64] pEqn 第 2 次压力修正 n1: 最终迭代后密度 rho
+pEqn_c2_phiHbyA.allf                  1131440     141430  [float64] pEqn 第 2 次压力修正: 体积通量预测 phiHbyA
+pEqn_c2_rAU.b                          573280      71660  [float64] pEqn 第 2 次压力修正: 1/A 动量对角松弛系数
+pEqn_c2_rAU.c                          281600      35200  [float64] pEqn 第 2 次压力修正: 1/A 动量对角松弛系数
+pEqn_c2_rhorAUf.allf                  1131440     141430  [float64] pEqn 第 2 次压力修正: rho*rAU 面插值
+pEqn_c3_HbyA.b                        1719840     214980  [float64(向量)] pEqn 第 3 次压力修正: H/A 预测速度向量
+pEqn_c3_HbyA.c                         844800     105600  [float64(向量)] pEqn 第 3 次压力修正: H/A 预测速度向量
+pEqn_c3_UEqn_A.b                       573280      71660  [float64] pEqn 第 3 次压力修正: 动量方程对角元 A
+pEqn_c3_UEqn_A.c                       281600      35200  [float64] pEqn 第 3 次压力修正: 动量方程对角元 A
+pEqn_c3_n0_p.b                         573280      71660  [float64] pEqn 第 3 次压力修正 n0: 压力修正后 p
+pEqn_c3_n0_p.c                         281600      35200  [float64] pEqn 第 3 次压力修正 n0: 压力修正后 p
+pEqn_c3_n0_phid.allf                  1131440     141430  [float64] pEqn 第 3 次压力修正 n0: 密度加权面通量 phid
+pEqn_c3_n1_U.b                        1719840     214980  [float64(向量)] pEqn 第 3 次压力修正 n1: 最终迭代后速度 U
+pEqn_c3_n1_U.c                         844800     105600  [float64(向量)] pEqn 第 3 次压力修正 n1: 最终迭代后速度 U
+pEqn_c3_n1_p.b                         573280      71660  [float64] pEqn 第 3 次压力修正 n1: 压力修正后 p
+pEqn_c3_n1_p.c                         281600      35200  [float64] pEqn 第 3 次压力修正 n1: 压力修正后 p
+pEqn_c3_n1_phi.allf                   1131440     141430  [float64] pEqn 第 3 次压力修正 n1: 最终非正交迭代后修正通量 phi
+pEqn_c3_n1_phid.allf                  1131440     141430  [float64] pEqn 第 3 次压力修正 n1: 密度加权面通量 phid
+pEqn_c3_n1_rho.b                       573280      71660  [float64] pEqn 第 3 次压力修正 n1: 最终迭代后密度 rho
+pEqn_c3_n1_rho.c                       281600      35200  [float64] pEqn 第 3 次压力修正 n1: 最终迭代后密度 rho
+pEqn_c3_phiHbyA.allf                  1131440     141430  [float64] pEqn 第 3 次压力修正: 体积通量预测 phiHbyA
+pEqn_c3_rAU.b                          573280      71660  [float64] pEqn 第 3 次压力修正: 1/A 动量对角松弛系数
+pEqn_c3_rAU.c                          281600      35200  [float64] pEqn 第 3 次压力修正: 1/A 动量对角松弛系数
+pEqn_c3_rhorAUf.allf                  1131440     141430  [float64] pEqn 第 3 次压力修正: rho*rAU 面插值
+pEqn_c4_HbyA.b                        1719840     214980  [float64(向量)] pEqn 第 4 次压力修正: H/A 预测速度向量
+pEqn_c4_HbyA.c                         844800     105600  [float64(向量)] pEqn 第 4 次压力修正: H/A 预测速度向量
+pEqn_c4_UEqn_A.b                       573280      71660  [float64] pEqn 第 4 次压力修正: 动量方程对角元 A
+pEqn_c4_UEqn_A.c                       281600      35200  [float64] pEqn 第 4 次压力修正: 动量方程对角元 A
+pEqn_c4_n0_p.b                         573280      71660  [float64] pEqn 第 4 次压力修正 n0: 压力修正后 p
+pEqn_c4_n0_p.c                         281600      35200  [float64] pEqn 第 4 次压力修正 n0: 压力修正后 p
+pEqn_c4_n0_phid.allf                  1131440     141430  [float64] pEqn 第 4 次压力修正 n0: 密度加权面通量 phid
+pEqn_c4_n1_U.b                        1719840     214980  [float64(向量)] pEqn 第 4 次压力修正 n1: 最终迭代后速度 U
+pEqn_c4_n1_U.c                         844800     105600  [float64(向量)] pEqn 第 4 次压力修正 n1: 最终迭代后速度 U
+pEqn_c4_n1_p.b                         573280      71660  [float64] pEqn 第 4 次压力修正 n1: 压力修正后 p
+pEqn_c4_n1_p.c                         281600      35200  [float64] pEqn 第 4 次压力修正 n1: 压力修正后 p
+pEqn_c4_n1_phi.allf                   1131440     141430  [float64] pEqn 第 4 次压力修正 n1: 最终非正交迭代后修正通量 phi
+pEqn_c4_n1_phid.allf                  1131440     141430  [float64] pEqn 第 4 次压力修正 n1: 密度加权面通量 phid
+pEqn_c4_n1_rho.b                       573280      71660  [float64] pEqn 第 4 次压力修正 n1: 最终迭代后密度 rho
+pEqn_c4_n1_rho.c                       281600      35200  [float64] pEqn 第 4 次压力修正 n1: 最终迭代后密度 rho
+pEqn_c4_phiHbyA.allf                  1131440     141430  [float64] pEqn 第 4 次压力修正: 体积通量预测 phiHbyA
+pEqn_c4_rAU.b                          573280      71660  [float64] pEqn 第 4 次压力修正: 1/A 动量对角松弛系数
+pEqn_c4_rAU.c                          281600      35200  [float64] pEqn 第 4 次压力修正: 1/A 动量对角松弛系数
+pEqn_c4_rhorAUf.allf                  1131440     141430  [float64] pEqn 第 4 次压力修正: rho*rAU 面插值
+pEqn_c5_HbyA.b                        1719840     214980  [float64(向量)] pEqn 第 5 次压力修正: H/A 预测速度向量
+pEqn_c5_HbyA.c                         844800     105600  [float64(向量)] pEqn 第 5 次压力修正: H/A 预测速度向量
+pEqn_c5_UEqn_A.b                       573280      71660  [float64] pEqn 第 5 次压力修正: 动量方程对角元 A
+pEqn_c5_UEqn_A.c                       281600      35200  [float64] pEqn 第 5 次压力修正: 动量方程对角元 A
+pEqn_c5_n0_p.b                         573280      71660  [float64] pEqn 第 5 次压力修正 n0: 压力修正后 p
+pEqn_c5_n0_p.c                         281600      35200  [float64] pEqn 第 5 次压力修正 n0: 压力修正后 p
+pEqn_c5_n0_phid.allf                  1131440     141430  [float64] pEqn 第 5 次压力修正 n0: 密度加权面通量 phid
+pEqn_c5_n1_U.b                        1719840     214980  [float64(向量)] pEqn 第 5 次压力修正 n1: 最终迭代后速度 U
+pEqn_c5_n1_U.c                         844800     105600  [float64(向量)] pEqn 第 5 次压力修正 n1: 最终迭代后速度 U
+pEqn_c5_n1_p.b                         573280      71660  [float64] pEqn 第 5 次压力修正 n1: 压力修正后 p
+pEqn_c5_n1_p.c                         281600      35200  [float64] pEqn 第 5 次压力修正 n1: 压力修正后 p
+pEqn_c5_n1_phi.allf                   1131440     141430  [float64] pEqn 第 5 次压力修正 n1: 最终非正交迭代后修正通量 phi
+pEqn_c5_n1_phid.allf                  1131440     141430  [float64] pEqn 第 5 次压力修正 n1: 密度加权面通量 phid
+pEqn_c5_n1_rho.b                       573280      71660  [float64] pEqn 第 5 次压力修正 n1: 最终迭代后密度 rho
+pEqn_c5_n1_rho.c                       281600      35200  [float64] pEqn 第 5 次压力修正 n1: 最终迭代后密度 rho
+pEqn_c5_phiHbyA.allf                  1131440     141430  [float64] pEqn 第 5 次压力修正: 体积通量预测 phiHbyA
+pEqn_c5_rAU.b                          573280      71660  [float64] pEqn 第 5 次压力修正: 1/A 动量对角松弛系数
+pEqn_c5_rAU.c                          281600      35200  [float64] pEqn 第 5 次压力修正: 1/A 动量对角松弛系数
+pEqn_c5_rhorAUf.allf                  1131440     141430  [float64] pEqn 第 5 次压力修正: rho*rAU 面插值
+pEqn_c6_HbyA.b                        1719840     214980  [float64(向量)] pEqn 第 6 次压力修正: H/A 预测速度向量
+pEqn_c6_HbyA.c                         844800     105600  [float64(向量)] pEqn 第 6 次压力修正: H/A 预测速度向量
+pEqn_c6_UEqn_A.b                       573280      71660  [float64] pEqn 第 6 次压力修正: 动量方程对角元 A
+pEqn_c6_UEqn_A.c                       281600      35200  [float64] pEqn 第 6 次压力修正: 动量方程对角元 A
+pEqn_c6_n0_p.b                         573280      71660  [float64] pEqn 第 6 次压力修正 n0: 压力修正后 p
+pEqn_c6_n0_p.c                         281600      35200  [float64] pEqn 第 6 次压力修正 n0: 压力修正后 p
+pEqn_c6_n0_phid.allf                  1131440     141430  [float64] pEqn 第 6 次压力修正 n0: 密度加权面通量 phid
+pEqn_c6_n1_U.b                        1719840     214980  [float64(向量)] pEqn 第 6 次压力修正 n1: 最终迭代后速度 U
+pEqn_c6_n1_U.c                         844800     105600  [float64(向量)] pEqn 第 6 次压力修正 n1: 最终迭代后速度 U
+pEqn_c6_n1_p.b                         573280      71660  [float64] pEqn 第 6 次压力修正 n1: 压力修正后 p
+pEqn_c6_n1_p.c                         281600      35200  [float64] pEqn 第 6 次压力修正 n1: 压力修正后 p
+pEqn_c6_n1_phi.allf                   1131440     141430  [float64] pEqn 第 6 次压力修正 n1: 最终非正交迭代后修正通量 phi
+pEqn_c6_n1_phid.allf                  1131440     141430  [float64] pEqn 第 6 次压力修正 n1: 密度加权面通量 phid
+pEqn_c6_n1_rho.b                       573280      71660  [float64] pEqn 第 6 次压力修正 n1: 最终迭代后密度 rho
+pEqn_c6_n1_rho.c                       281600      35200  [float64] pEqn 第 6 次压力修正 n1: 最终迭代后密度 rho
+pEqn_c6_phiHbyA.allf                  1131440     141430  [float64] pEqn 第 6 次压力修正: 体积通量预测 phiHbyA
+pEqn_c6_rAU.b                          573280      71660  [float64] pEqn 第 6 次压力修正: 1/A 动量对角松弛系数
+pEqn_c6_rAU.c                          281600      35200  [float64] pEqn 第 6 次压力修正: 1/A 动量对角松弛系数
+pEqn_c6_rhorAUf.allf                  1131440     141430  [float64] pEqn 第 6 次压力修正: rho*rAU 面插值
+pEqn_c7_HbyA.b                        1719840     214980  [float64(向量)] pEqn 第 7 次压力修正: H/A 预测速度向量
+pEqn_c7_HbyA.c                         844800     105600  [float64(向量)] pEqn 第 7 次压力修正: H/A 预测速度向量
+pEqn_c7_UEqn_A.b                       573280      71660  [float64] pEqn 第 7 次压力修正: 动量方程对角元 A
+pEqn_c7_UEqn_A.c                       281600      35200  [float64] pEqn 第 7 次压力修正: 动量方程对角元 A
+pEqn_c7_n0_p.b                         573280      71660  [float64] pEqn 第 7 次压力修正 n0: 压力修正后 p
+pEqn_c7_n0_p.c                         281600      35200  [float64] pEqn 第 7 次压力修正 n0: 压力修正后 p
+pEqn_c7_n0_phid.allf                  1131440     141430  [float64] pEqn 第 7 次压力修正 n0: 密度加权面通量 phid
+pEqn_c7_n1_U.b                        1719840     214980  [float64(向量)] pEqn 第 7 次压力修正 n1: 最终迭代后速度 U
+pEqn_c7_n1_U.c                         844800     105600  [float64(向量)] pEqn 第 7 次压力修正 n1: 最终迭代后速度 U
+pEqn_c7_n1_p.b                         573280      71660  [float64] pEqn 第 7 次压力修正 n1: 压力修正后 p
+pEqn_c7_n1_p.c                         281600      35200  [float64] pEqn 第 7 次压力修正 n1: 压力修正后 p
+pEqn_c7_n1_phi.allf                   1131440     141430  [float64] pEqn 第 7 次压力修正 n1: 最终非正交迭代后修正通量 phi
+pEqn_c7_n1_phid.allf                  1131440     141430  [float64] pEqn 第 7 次压力修正 n1: 密度加权面通量 phid
+pEqn_c7_n1_rho.b                       573280      71660  [float64] pEqn 第 7 次压力修正 n1: 最终迭代后密度 rho
+pEqn_c7_n1_rho.c                       281600      35200  [float64] pEqn 第 7 次压力修正 n1: 最终迭代后密度 rho
+pEqn_c7_phiHbyA.allf                  1131440     141430  [float64] pEqn 第 7 次压力修正: 体积通量预测 phiHbyA
+pEqn_c7_rAU.b                          573280      71660  [float64] pEqn 第 7 次压力修正: 1/A 动量对角松弛系数
+pEqn_c7_rAU.c                          281600      35200  [float64] pEqn 第 7 次压力修正: 1/A 动量对角松弛系数
+pEqn_c7_rhorAUf.allf                  1131440     141430  [float64] pEqn 第 7 次压力修正: rho*rAU 面插值
+pEqn_c8_HbyA.b                        1719840     214980  [float64(向量)] pEqn 第 8 次压力修正: H/A 预测速度向量
+pEqn_c8_HbyA.c                         844800     105600  [float64(向量)] pEqn 第 8 次压力修正: H/A 预测速度向量
+pEqn_c8_UEqn_A.b                       573280      71660  [float64] pEqn 第 8 次压力修正: 动量方程对角元 A
+pEqn_c8_UEqn_A.c                       281600      35200  [float64] pEqn 第 8 次压力修正: 动量方程对角元 A
+pEqn_c8_n0_p.b                         573280      71660  [float64] pEqn 第 8 次压力修正 n0: 压力修正后 p
+pEqn_c8_n0_p.c                         281600      35200  [float64] pEqn 第 8 次压力修正 n0: 压力修正后 p
+pEqn_c8_n0_phid.allf                  1131440     141430  [float64] pEqn 第 8 次压力修正 n0: 密度加权面通量 phid
+pEqn_c8_n1_U.b                        1719840     214980  [float64(向量)] pEqn 第 8 次压力修正 n1: 最终迭代后速度 U
+pEqn_c8_n1_U.c                         844800     105600  [float64(向量)] pEqn 第 8 次压力修正 n1: 最终迭代后速度 U
+pEqn_c8_n1_p.b                         573280      71660  [float64] pEqn 第 8 次压力修正 n1: 压力修正后 p
+pEqn_c8_n1_p.c                         281600      35200  [float64] pEqn 第 8 次压力修正 n1: 压力修正后 p
+pEqn_c8_n1_phi.allf                   1131440     141430  [float64] pEqn 第 8 次压力修正 n1: 最终非正交迭代后修正通量 phi
+pEqn_c8_n1_phid.allf                  1131440     141430  [float64] pEqn 第 8 次压力修正 n1: 密度加权面通量 phid
+pEqn_c8_n1_rho.b                       573280      71660  [float64] pEqn 第 8 次压力修正 n1: 最终迭代后密度 rho
+pEqn_c8_n1_rho.c                       281600      35200  [float64] pEqn 第 8 次压力修正 n1: 最终迭代后密度 rho
+pEqn_c8_phiHbyA.allf                  1131440     141430  [float64] pEqn 第 8 次压力修正: 体积通量预测 phiHbyA
+pEqn_c8_rAU.b                          573280      71660  [float64] pEqn 第 8 次压力修正: 1/A 动量对角松弛系数
+pEqn_c8_rAU.c                          281600      35200  [float64] pEqn 第 8 次压力修正: 1/A 动量对角松弛系数
+pEqn_c8_rhorAUf.allf                  1131440     141430  [float64] pEqn 第 8 次压力修正: rho*rAU 面插值
+
+## 求解后标签场 (30 个文件)
+文件名                                       字节数        元素数  含义
+------------------------------------------------------------------------------------------------------------------------
+T_after_steam.b                        573280      71660  [float64] steam.correct() 后的温度
+T_after_steam.c                        281600      35200  [float64] steam.correct() 后的温度
+U_after_UEqn.b                        1719840     214980  [float64(向量)] 动量方程求解后的速度向量
+U_after_UEqn.c                         844800     105600  [float64(向量)] 动量方程求解后的速度向量
+alpha_after_steam.b                    573280      71660  [float64] steam.correct() 后的热扩散系数
+alpha_after_steam.c                    281600      35200  [float64] steam.correct() 后的热扩散系数
+alphat_after_turb.b                    573280      71660  [float64] turbulence->correct() 后的 alphat
+alphat_after_turb.c                    281600      35200  [float64] turbulence->correct() 后的 alphat
+he_after_EEqn.b                        573280      71660  [float64] 能量方程求解后的比焓
+he_after_EEqn.c                        281600      35200  [float64] 能量方程求解后的比焓
+k_after_turb.b                         573280      71660  [float64] turbulence->correct() 后的 k
+k_after_turb.c                         281600      35200  [float64] turbulence->correct() 后的 k
+mu_after_steam.b                       573280      71660  [float64] steam.correct() 后的动力粘度
+mu_after_steam.c                       281600      35200  [float64] steam.correct() 后的动力粘度
+nut_after_turb.b                       573280      71660  [float64] turbulence->correct() 后的 nut
+nut_after_turb.c                       281600      35200  [float64] turbulence->correct() 后的 nut
+omega_after_turb.b                     573280      71660  [float64] turbulence->correct() 后的 omega
+omega_after_turb.c                     281600      35200  [float64] turbulence->correct() 后的 omega
+psi_wet_after_steam.b                  573280      71660  [float64] steam.correct() 后的湿蒸汽压缩率
+psi_wet_after_steam.c                  281600      35200  [float64] steam.correct() 后的湿蒸汽压缩率
+rho_after_corrRho.b                    573280      71660  [float64] 压力修正 thermo.correctRho 后的密度
+rho_after_corrRho.c                    281600      35200  [float64] 压力修正 thermo.correctRho 后的密度
+rho_after_rhoEqn.b                     573280      71660  [float64] rho 连续性方程求解并夹逼后的密度
+rho_after_rhoEqn.c                     281600      35200  [float64] rho 连续性方程求解并夹逼后的密度
+rho_after_steam.b                      573280      71660  [float64] steam.correct() 后的密度
+rho_after_steam.c                      281600      35200  [float64] steam.correct() 后的密度
+w_after_cond.b                         573280      71660  [float64] Wilson 凝结修正后的干度
+w_after_cond.c                         281600      35200  [float64] Wilson 凝结修正后的干度
+y_after_turb.b                         573280      71660  [float64] turbulence->correct() 后的壁面距离(与初态一致, 供 S6 复核)
+y_after_turb.c                         281600      35200  [float64] turbulence->correct() 后的壁面距离(与初态一致, 供 S6 复核)
+
+## 其它 (2 个文件)
+文件名                                       字节数        元素数  含义
+------------------------------------------------------------------------------------------------------------------------
+log                                      8954       8954  [text] 求解器运行日志(Info 输出), 非二进制
+patches.txt                               518        518  [text] patch 元数据: idx name type startFace nFaces nInternalFaces
+
+## 汇总
+文件数: 319 (不含本 MANIFEST.txt)
+总字节: 211217712
