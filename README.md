@@ -7,7 +7,7 @@
 
 两者物理相同（HEM + IAPWS 物性），瓶颈不同，所以「GPU 值不值得」的答案也不同。这个仓库的重点不是代码量，而是**把这两条判定线量出来**：什么时候该开 GPU、什么时候纯 CPU 更快、哪些优化方向看着对其实是负收益。
 
-> **许可**：`openfoam/` 是 Fürst & Halama (2021) 的派生副本，继续适用 GPL-3.0（见 `GPL-3.0.txt`），再分发须沿用同一许可；`python-hem/`、`docs/`、`bench/` 等自有部分采用 PolyForm Noncommercial 1.0.0（见 `LICENSE`），非商业使用免费、商业使用需事先取得授权，并附加 `LICENSE-ADDENDUM.md` 与 `SANCTIONS-LIST.md`。完整说明见 `NOTICE.md`。
+> **许可**：`openfoam/` 是 Fürst & Halama (2021) 的派生副本，继续适用 GPL-3.0（见 `GPL-3.0.txt`），再分发须沿用同一许可；`python-hem/`、`docs/`、`bench/` 等自有部分采用 PolyForm Noncommercial 1.0.0（见 `LICENSE`），非商业使用免费、商业使用需事先取得授权，并附加 `LICENSE-ADDENDUM.md`（版本 1.0）与 `SANCTIONS-LIST.md`。完整说明见 `NOTICE.md`。
 
 ---
 
